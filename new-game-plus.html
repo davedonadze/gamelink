@@ -201,6 +201,13 @@
     content: '+'; position: absolute; left: 0;
     color: var(--tier-color, #9CA3AF); font-family: 'JetBrains Mono', monospace; font-weight: 700;
   }
+  .ngp-shots {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    height: 70px;
+    margin: 0 0 1.25rem;
+  }
   .ngp-risk {
     background: #1A1611; border: 1px solid #3D2F1D; border-radius: 4px;
     padding: 12px 14px; font-size: 13px; color: #C9A876; line-height: 1.55;
@@ -369,7 +376,10 @@
         })
       });
       const parsed = await response.json();
-      if (parsed.error) throw new Error(parsed.error);
+      if (parsed.error) {
+        const detailMsg = typeof parsed.detail === 'object' ? JSON.stringify(parsed.detail) : parsed.detail;
+        throw new Error(parsed.error + (detailMsg ? ': ' + detailMsg : ''));
+      }
       const picks = parsed.picks || [];
 
       clearInterval(scanInterval);
@@ -422,6 +432,10 @@
       const t = tierStyle[p.tier] || tierStyle.common;
       drawSignal('ngp-signal-canvas-' + i, p.title || 'unknown', t.color);
     });
+
+    if (primary.steam_appid && !isNaN(primary.steam_appid)) {
+      loadScreenshots(primary.steam_appid, 'ngp-shots-0');
+    }
   }
 
   function cardHtml(pick, idx, isPrimary) {
@@ -432,9 +446,10 @@
     const bannerId = 'ngp-banner-' + idx;
     const hasAppid = pick.steam_appid && !isNaN(pick.steam_appid);
     const imgTag = hasAppid
-      ? `<img id="${imgId}" src="https://gamelink-b35h.onrender.com/api/cover/${pick.steam_appid}"
+      ? `<img id="${imgId}" data-appid="${pick.steam_appid}" data-canvas="${canvasId}" data-stage="0"
+           src="https://gamelink-b35h.onrender.com/api/image/${pick.steam_appid}/hero"
            style="width:100%;height:100%;object-fit:cover;display:block;"
-           onerror="this.style.display='none'; document.getElementById('${canvasId}').style.display='block';"
+           onerror="ngpImgFallback(this)"
            onload="document.getElementById('${canvasId}').style.display='none';">`
       : '';
     return `
@@ -452,8 +467,41 @@
           <span><b>${escapeHtml(pick.playtime || '—')}</b></span>
         </div>
         <ul class="ngp-affixes">${affixes}</ul>
+        ${isPrimary && hasAppid ? `<div class="ngp-shots" id="ngp-shots-${idx}"></div>` : ''}
         <div class="ngp-risk"><b>RISK ASSESSMENT</b>${escapeHtml(pick.caveat || 'None flagged.')}</div>
       </div>`;
+  }
+
+  function ngpImgFallback(img) {
+    const stage = parseInt(img.dataset.stage || '0', 10);
+    const appid = img.dataset.appid;
+    const canvasId = img.dataset.canvas;
+    const chain = ['hero', 'header']; // already tried chain[0]=hero on first load
+    const nextStage = stage + 1;
+    if (nextStage < chain.length) {
+      img.dataset.stage = nextStage;
+      img.src = `https://gamelink-b35h.onrender.com/api/image/${appid}/${chain[nextStage]}`;
+    } else {
+      img.style.display = 'none';
+      const canvas = document.getElementById(canvasId);
+      if (canvas) canvas.style.display = 'block';
+    }
+  }
+
+  async function loadScreenshots(appid, containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    try {
+      const res = await fetch(`https://gamelink-b35h.onrender.com/api/screenshots/${appid}`);
+      const data = await res.json();
+      const shots = (data.screenshots || []).slice(0, 3);
+      if (!shots.length) return;
+      container.innerHTML = shots.map(url =>
+        `<img src="${url}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:3px;">`
+      ).join('');
+    } catch (err) {
+      // silent — screenshots are a bonus, not worth an error state
+    }
   }
 
   function hashSeed(str) {

@@ -31,11 +31,21 @@ function isValidSteamId64(v) {
 }
 
 // --- 1. Cover art proxy ---
-app.get('/api/cover/:appid', async (req, res) => {
-  const { appid } = req.params;
+// GET /api/image/:appid/:type  -> streams the requested Steam image type server-side.
+// type must be one of: hero, header, capsule
+const IMAGE_TYPES = {
+  hero: 'library_hero.jpg',
+  header: 'header.jpg',
+  capsule: 'capsule_616x353.jpg'
+};
+app.get('/api/image/:appid/:type', async (req, res) => {
+  const { appid, type } = req.params;
   if (!isValidAppid(appid)) return res.status(400).json({ error: 'invalid appid' });
+  const filename = IMAGE_TYPES[type];
+  if (!filename) return res.status(400).json({ error: 'invalid type — use hero, header, or capsule' });
 
-  const cached = imageCache.get(appid);
+  const cacheKey = `${appid}:${type}`;
+  const cached = imageCache.get(cacheKey);
   if (cached && Date.now() - cached.time < CACHE_TTL_MS) {
     res.set('Content-Type', cached.contentType);
     res.set('Cache-Control', 'public, max-age=21600');
@@ -43,12 +53,12 @@ app.get('/api/cover/:appid', async (req, res) => {
   }
 
   try {
-    const steamRes = await fetch(`https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`);
-    if (!steamRes.ok) return res.status(404).json({ error: 'cover art not found' });
+    const steamRes = await fetch(`https://cdn.akamai.steamstatic.com/steam/apps/${appid}/${filename}`);
+    if (!steamRes.ok) return res.status(404).json({ error: 'image not found' });
 
     const buffer = Buffer.from(await steamRes.arrayBuffer());
     const contentType = steamRes.headers.get('content-type') || 'image/jpeg';
-    imageCache.set(appid, { buffer, contentType, time: Date.now() });
+    imageCache.set(cacheKey, { buffer, contentType, time: Date.now() });
 
     res.set('Content-Type', contentType);
     res.set('Cache-Control', 'public, max-age=21600');
@@ -59,6 +69,8 @@ app.get('/api/cover/:appid', async (req, res) => {
 });
 
 // --- 2. Screenshots proxy ---
+// GET /api/screenshots/:appid -> list of screenshot URLs from the Steam Store API,
+// routed through this server so the JSON call itself isn't subject to the artifact's CSP either.
 app.get('/api/screenshots/:appid', async (req, res) => {
   const { appid } = req.params;
   if (!isValidAppid(appid)) return res.status(400).json({ error: 'invalid appid' });
@@ -76,7 +88,9 @@ app.get('/api/screenshots/:appid', async (req, res) => {
   }
 });
 
-// --- 3. Owned games proxy ---
+// --- 3. Owned games proxy (for the Path 2 library-analysis flow) ---
+// GET /api/library/:steamid -> same GetOwnedGames call we did manually earlier,
+// but with the API key held server-side instead of pasted in chat.
 app.get('/api/library/:steamid', async (req, res) => {
   const { steamid } = req.params;
   if (!isValidSteamId64(steamid)) return res.status(400).json({ error: 'invalid steamid64' });
@@ -96,6 +110,7 @@ app.get('/api/library/:steamid', async (req, res) => {
 });
 
 // --- 4. Vanity URL resolver ---
+// GET /api/resolve/:vanity -> turns a custom Steam profile name into a SteamID64
 app.get('/api/resolve/:vanity', async (req, res) => {
   const { vanity } = req.params;
   if (!STEAM_API_KEY) return res.status(500).json({ error: 'STEAM_API_KEY not configured on server' });
@@ -114,6 +129,8 @@ app.get('/api/resolve/:vanity', async (req, res) => {
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 // --- 5. Recommendation endpoint ---
+// POST /api/recommend  { burnout, session, intensity, notes, rejectedPicks }
+// Calls the Anthropic API server-side, where the key is safe from the browser.
 app.use(express.json());
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
