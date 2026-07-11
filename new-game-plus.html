@@ -1,0 +1,540 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  .ngp-root {
+    background: #12130F;
+    color: #EDEAE1;
+    font-family: 'Inter', sans-serif;
+    padding: 2.5rem 1.5rem 4rem;
+    min-height: 100vh;
+    background-image:
+      linear-gradient(rgba(232,137,12,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,137,12,0.025) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .ngp-wrap { max-width: 620px; margin: 0 auto; }
+  .ngp-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: #8A96A3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .ngp-dot { width: 6px; height: 6px; border-radius: 50%; background: #E8890C; animation: ngp-pulse 1.6s ease-in-out infinite; }
+  @keyframes ngp-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .ngp-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 42px;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    margin: 0 0 8px;
+    color: #F5F2E9;
+  }
+  .ngp-title span { color: #E8890C; }
+  .ngp-sub {
+    font-size: 14.5px;
+    color: #9AA0A6;
+    line-height: 1.6;
+    margin: 0 0 2.5rem;
+    max-width: 480px;
+  }
+  .ngp-panel {
+    background: #191B15;
+    border: 1px solid #2A2C24;
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .ngp-q-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: #6B7280;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .ngp-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ngp-chip {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    background: #14150F;
+    border: 1px solid #33352B;
+    color: #C7CAC0;
+    padding: 9px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .ngp-chip:hover { border-color: #E8890C; color: #F5F2E9; }
+  .ngp-chip.active {
+    background: rgba(232,137,12,0.12);
+    border-color: #E8890C;
+    color: #E8890C;
+  }
+  .ngp-freetext {
+    width: 100%;
+    background: #14150F;
+    border: 1px solid #33352B;
+    border-radius: 4px;
+    color: #EDEAE1;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    resize: none;
+  }
+  .ngp-freetext:focus { outline: none; border-color: #E8890C; }
+  .ngp-freetext::placeholder { color: #565850; }
+  .ngp-run {
+    width: 100%;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.06em;
+    background: #E8890C;
+    color: #14150F;
+    border: none;
+    border-radius: 6px;
+    padding: 15px;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: filter 0.12s ease, transform 0.08s ease;
+  }
+  .ngp-run:hover:not(:disabled) { filter: brightness(1.08); }
+  .ngp-run:active:not(:disabled) { transform: scale(0.99); }
+  .ngp-run:disabled { background: #33352B; color: #6B7280; cursor: default; }
+
+  .ngp-scan {
+    display: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: #8A96A3;
+    text-align: center;
+    padding: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .ngp-scan.show { display: block; }
+  .ngp-scan-bar {
+    position: relative;
+    height: 2px;
+    background: #2A2C24;
+    margin: 14px auto 0;
+    max-width: 260px;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .ngp-scan-bar::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -40%;
+    width: 40%; height: 100%;
+    background: linear-gradient(90deg, transparent, #E8890C, transparent);
+    animation: ngp-sweep 1.1s linear infinite;
+  }
+  @keyframes ngp-sweep { to { left: 140%; } }
+
+  .ngp-result { display: none; }
+  .ngp-result.show { display: block; animation: ngp-rise 0.4s ease; }
+  @keyframes ngp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .ngp-card {
+    border-radius: 8px;
+    padding: 1.75rem;
+    position: relative;
+    background: #191B15;
+    border: 1px solid var(--tier-border, #6B7280);
+    box-shadow: 0 0 0 1px var(--tier-border, #6B7280) inset, 0 0 24px -6px var(--tier-glow, transparent);
+  }
+  .ngp-banner {
+    height: 130px;
+    border-radius: 7px 7px 0 0;
+    margin: -1.75rem -1.75rem 1.25rem;
+    overflow: hidden;
+    position: relative;
+    background: linear-gradient(180deg, #14150F, #1B1D16);
+  }
+  .ngp-banner canvas { display: block; width: 100%; height: 100%; }
+  .ngp-banner::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 60%, #191B15 100%);
+    pointer-events: none;
+  }
+  .ngp-tier {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--tier-color, #9CA3AF);
+    margin-bottom: 10px;
+  }
+  .ngp-game-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 30px;
+    color: #F5F2E9;
+    margin: 0 0 4px;
+    line-height: 1.1;
+  }
+  .ngp-tagline { font-size: 14px; color: #9AA0A6; margin: 0 0 1.25rem; line-height: 1.5; }
+  .ngp-meta-row {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: #8A96A3;
+    border-top: 1px solid #2A2C24; border-bottom: 1px solid #2A2C24;
+    padding: 10px 0; margin-bottom: 1.25rem;
+  }
+  .ngp-meta-row b { color: #C7CAC0; font-weight: 500; }
+  .ngp-affixes { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+  .ngp-affixes li {
+    font-size: 14px; line-height: 1.6; color: #D5D2C6;
+    padding-left: 18px; position: relative; margin-bottom: 6px;
+  }
+  .ngp-affixes li::before {
+    content: '+'; position: absolute; left: 0;
+    color: var(--tier-color, #9CA3AF); font-family: 'JetBrains Mono', monospace; font-weight: 700;
+  }
+  .ngp-risk {
+    background: #1A1611; border: 1px solid #3D2F1D; border-radius: 4px;
+    padding: 12px 14px; font-size: 13px; color: #C9A876; line-height: 1.55;
+  }
+  .ngp-risk b { color: #E8890C; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; display: block; margin-bottom: 4px; }
+  .ngp-again {
+    background: none; border: 1px solid #33352B; color: #9AA0A6;
+    font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 14px;
+    padding: 10px 18px; border-radius: 4px; cursor: pointer; margin-top: 1rem;
+  }
+  .ngp-again:hover { border-color: #E8890C; color: #E8890C; }
+  .ngp-backup-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: #565850;
+    margin: 1.5rem 0 0.75rem;
+  }
+  .ngp-card-backup {
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    opacity: 0.82;
+  }
+  .ngp-card-backup .ngp-banner { height: 70px; margin: -1.1rem -1.25rem 0.9rem; }
+  .ngp-card-backup .ngp-game-title { font-size: 21px; }
+  .ngp-card-backup .ngp-tagline { margin-bottom: 0.8rem; }
+  .ngp-reject-row { margin-top: 1rem; }
+  .ngp-reject-btn {
+    background: none; border: 1px solid #33352B; color: #8A96A3;
+    font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 13px;
+    padding: 7px 14px; border-radius: 4px; cursor: pointer;
+  }
+  .ngp-reject-btn:hover { border-color: #C1666B; color: #C1666B; }
+  .ngp-reject-reasons { display: none; margin-top: 10px; flex-wrap: wrap; gap: 6px; }
+  .ngp-reject-reasons.show { display: flex; }
+  .ngp-reject-chip {
+    font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 13px;
+    background: #14150F; border: 1px solid #33352B; color: #9AA0A6;
+    padding: 6px 12px; border-radius: 4px; cursor: pointer;
+  }
+  .ngp-reject-chip:hover { border-color: #C1666B; color: #C1666B; }
+  .ngp-error { color: #C1666B; font-size: 13px; font-family: 'JetBrains Mono', monospace; padding: 1rem 0; }
+</style>
+
+<div class="ngp-root">
+  <div class="ngp-wrap">
+    <div class="ngp-eyebrow"><span class="ngp-dot"></span>NEW_GAME_PLUS // RECON MODULE</div>
+    <h1 class="ngp-title">Same skill. <span>Fresh run.</span></h1>
+    <p class="ngp-sub">You've cleared everything worth clearing. Answer four questions, get one pick — not a list, not a wishlist. One target, with the honest downside attached.</p>
+
+    <div id="ngp-form">
+      <div class="ngp-panel">
+        <div class="ngp-q-label"><span>01 // WHAT WORE YOU DOWN</span></div>
+        <div class="ngp-options" data-q="burnout">
+          <div class="ngp-chip">Competitive pressure</div>
+          <div class="ngp-chip">Grind / time sink</div>
+          <div class="ngp-chip">Live-service treadmill</div>
+          <div class="ngp-chip">Social obligation</div>
+          <div class="ngp-chip">All of it</div>
+        </div>
+      </div>
+
+      <div class="ngp-panel">
+        <div class="ngp-q-label"><span>02 // SESSION LENGTH TONIGHT</span></div>
+        <div class="ngp-options" data-q="session">
+          <div class="ngp-chip">30-45 min</div>
+          <div class="ngp-chip">1-2 hours</div>
+          <div class="ngp-chip">2-3 hours</div>
+          <div class="ngp-chip">Whatever happens</div>
+        </div>
+      </div>
+
+      <div class="ngp-panel">
+        <div class="ngp-q-label"><span>03 // INTENSITY YOU WANT BACK</span></div>
+        <div class="ngp-options" data-q="intensity">
+          <div class="ngp-chip">Total decompression</div>
+          <div class="ngp-chip">Some drama, low stakes</div>
+          <div class="ngp-chip">Real challenge, no ranked anxiety</div>
+          <div class="ngp-chip">Surprise me</div>
+        </div>
+      </div>
+
+      <div class="ngp-panel">
+        <div class="ngp-q-label"><span>04 // ANYTHING ELSE THE SCAN SHOULD KNOW</span></div>
+        <textarea class="ngp-freetext" id="ngp-notes" rows="2" placeholder="e.g. burned out on ARPG loot grind, still play Forza Horizon 5, hate live-service"></textarea>
+      </div>
+
+      <button class="ngp-run" id="ngp-run-btn" disabled>RUN SCAN</button>
+    </div>
+
+    <div class="ngp-scan" id="ngp-scan">
+      <div id="ngp-scan-text">SCANNING CURRENT RELEASES...</div>
+      <div class="ngp-scan-bar"></div>
+    </div>
+
+    <div class="ngp-result" id="ngp-result"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const answers = { burnout: null, session: null, intensity: null };
+  const form = document.getElementById('ngp-form');
+  const scanEl = document.getElementById('ngp-scan');
+  const scanText = document.getElementById('ngp-scan-text');
+  const resultEl = document.getElementById('ngp-result');
+  const runBtn = document.getElementById('ngp-run-btn');
+  const notesEl = document.getElementById('ngp-notes');
+
+  document.querySelectorAll('.ngp-options').forEach(group => {
+    const q = group.dataset.q;
+    group.querySelectorAll('.ngp-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        group.querySelectorAll('.ngp-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        answers[q] = chip.textContent;
+        checkReady();
+      });
+    });
+  });
+
+  function checkReady() {
+    runBtn.disabled = !(answers.burnout && answers.session && answers.intensity);
+  }
+
+  const scanMessages = [
+    'SCANNING CURRENT RELEASES...',
+    'CROSS-REFERENCING LIVE REVIEW DATA...',
+    'FILTERING LIVE-SERVICE NOISE...',
+    'LOCKING TARGET...'
+  ];
+
+  const tierStyle = {
+    common:    { color: '#9CA3AF', border: '#3A3D34', glow: 'transparent' },
+    rare:      { color: '#4DA6FF', border: '#2C5A82', glow: 'rgba(77,166,255,0.15)' },
+    epic:      { color: '#B57EDC', border: '#5C4270', glow: 'rgba(181,126,220,0.18)' },
+    legendary: { color: '#E8890C', border: '#8A5A0F', glow: 'rgba(232,137,12,0.22)' }
+  };
+
+  let rejectedPicks = [];
+
+  runBtn.addEventListener('click', () => runScan());
+
+  async function runScan() {
+    form.style.display = 'none';
+    resultEl.classList.remove('show');
+    scanEl.classList.add('show');
+
+    let i = 0;
+    scanText.textContent = scanMessages[0];
+    const scanInterval = setInterval(() => {
+      i = (i + 1) % scanMessages.length;
+      scanText.textContent = scanMessages[i];
+    }, 900);
+
+    try {
+      const response = await fetch("https://gamelink-b35h.onrender.com/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          burnout: answers.burnout,
+          session: answers.session,
+          intensity: answers.intensity,
+          notes: notesEl.value,
+          rejectedPicks: rejectedPicks
+        })
+      });
+      const parsed = await response.json();
+      if (parsed.error) throw new Error(parsed.error);
+      const picks = parsed.picks || [];
+
+      clearInterval(scanInterval);
+      renderResult(picks);
+    } catch (err) {
+      clearInterval(scanInterval);
+      scanEl.classList.remove('show');
+      resultEl.innerHTML = '<div class="ngp-error">SCAN FAILED // ' + (err.message || 'unknown error') + '<br><br><button class="ngp-again" id="ngp-retry">RETRY</button></div>';
+      resultEl.classList.add('show');
+      document.getElementById('ngp-retry').addEventListener('click', resetForm);
+    }
+  }
+
+  function renderResult(picks) {
+    scanEl.classList.remove('show');
+    const primary = picks.find(p => p.rank === 'primary') || picks[0];
+    const backups = picks.filter(p => p !== primary);
+
+    resultEl.innerHTML =
+      cardHtml(primary, 0, true) +
+      `<div class="ngp-reject-row">
+         <button class="ngp-reject-btn" id="ngp-reject-btn">NOT THIS ONE</button>
+         <div class="ngp-reject-reasons" id="ngp-reject-reasons">
+           <div class="ngp-reject-chip" data-reason="Already played it">Already played it</div>
+           <div class="ngp-reject-chip" data-reason="Too close to what burned me out">Too close to burnout</div>
+           <div class="ngp-reject-chip" data-reason="Wrong intensity — too much or too little">Wrong intensity</div>
+           <div class="ngp-reject-chip" data-reason="Not into this genre/setting">Wrong genre</div>
+           <div class="ngp-reject-chip" data-reason="Too expensive or wrong platform">Price/platform</div>
+         </div>
+       </div>` +
+      (backups.length ? '<div class="ngp-backup-label">ALTERNATE TARGETS</div>' : '') +
+      backups.map((p, i) => cardHtml(p, i + 1, false)).join('') +
+      '<button class="ngp-again" id="ngp-again-btn">START OVER</button>';
+
+    resultEl.classList.add('show');
+    document.getElementById('ngp-again-btn').addEventListener('click', resetForm);
+
+    document.getElementById('ngp-reject-btn').addEventListener('click', () => {
+      document.getElementById('ngp-reject-reasons').classList.add('show');
+      document.getElementById('ngp-reject-btn').style.display = 'none';
+    });
+    document.querySelectorAll('.ngp-reject-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        rejectedPicks.push({ title: primary.title, reason: chip.dataset.reason });
+        runScan();
+      });
+    });
+
+    picks.forEach((p, i) => {
+      const t = tierStyle[p.tier] || tierStyle.common;
+      drawSignal('ngp-signal-canvas-' + i, p.title || 'unknown', t.color);
+    });
+  }
+
+  function cardHtml(pick, idx, isPrimary) {
+    const t = tierStyle[pick.tier] || tierStyle.common;
+    const affixes = (pick.why || []).map(w => `<li>${escapeHtml(w)}</li>`).join('');
+    const canvasId = 'ngp-signal-canvas-' + idx;
+    const imgId = 'ngp-cover-img-' + idx;
+    const bannerId = 'ngp-banner-' + idx;
+    const hasAppid = pick.steam_appid && !isNaN(pick.steam_appid);
+    const imgTag = hasAppid
+      ? `<img id="${imgId}" src="https://gamelink-b35h.onrender.com/api/cover/${pick.steam_appid}"
+           style="width:100%;height:100%;object-fit:cover;display:block;"
+           onerror="this.style.display='none'; document.getElementById('${canvasId}').style.display='block';"
+           onload="document.getElementById('${canvasId}').style.display='none';">`
+      : '';
+    return `
+      <div class="ngp-card ${isPrimary ? '' : 'ngp-card-backup'}" style="--tier-color:${t.color}; --tier-border:${t.border}; --tier-glow:${t.glow};">
+        <div class="ngp-banner" id="${bannerId}">
+          ${imgTag}
+          <canvas id="${canvasId}" style="${hasAppid ? 'display:none;' : ''}"></canvas>
+        </div>
+        <div class="ngp-tier">${(pick.tier || 'common').toUpperCase()} MATCH${isPrimary ? ' // PRIMARY' : ''}</div>
+        <h2 class="ngp-game-title">${escapeHtml(pick.title || 'Unknown target')}</h2>
+        <p class="ngp-tagline">${escapeHtml(pick.tagline || '')}</p>
+        <div class="ngp-meta-row">
+          <span><b>${escapeHtml(pick.price || '—')}</b></span>
+          <span><b>${escapeHtml(pick.platforms || '—')}</b></span>
+          <span><b>${escapeHtml(pick.playtime || '—')}</b></span>
+        </div>
+        <ul class="ngp-affixes">${affixes}</ul>
+        <div class="ngp-risk"><b>RISK ASSESSMENT</b>${escapeHtml(pick.caveat || 'None flagged.')}</div>
+      </div>`;
+  }
+
+  function hashSeed(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) { h = (h << 5) - h + str.charCodeAt(i); h |= 0; }
+    return Math.abs(h);
+  }
+
+  function mulberry32(seed) {
+    return function() {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function drawSignal(canvasId, title, colorHex) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    const rand = mulberry32(hashSeed(title));
+
+    ctx.clearRect(0, 0, w, h);
+
+    // layered scan lines, amplitude/phase/frequency seeded by the title
+    const layers = 5;
+    for (let l = 0; l < layers; l++) {
+      const amp = 8 + rand() * 22;
+      const freq = 0.008 + rand() * 0.02;
+      const phase = rand() * Math.PI * 2;
+      const baseY = h * (0.25 + (l / layers) * 0.55);
+      const alpha = 0.55 - l * 0.09;
+      ctx.beginPath();
+      ctx.strokeStyle = colorHex;
+      ctx.globalAlpha = Math.max(alpha, 0.08);
+      ctx.lineWidth = l === 0 ? 1.5 : 1;
+      for (let x = 0; x <= w; x += 4) {
+        const y = baseY + Math.sin(x * freq + phase) * amp * Math.sin(x / w * Math.PI);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // scattered signal nodes
+    ctx.globalAlpha = 0.8;
+    const nodeCount = 10 + Math.floor(rand() * 8);
+    for (let i = 0; i < nodeCount; i++) {
+      const x = rand() * w;
+      const y = h * 0.2 + rand() * h * 0.6;
+      const r = 0.8 + rand() * 1.6;
+      ctx.fillStyle = colorHex;
+      ctx.globalAlpha = 0.25 + rand() * 0.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function resetForm() {
+    resultEl.classList.remove('show');
+    resultEl.innerHTML = '';
+    rejectedPicks = [];
+    form.style.display = 'block';
+    document.querySelectorAll('.ngp-chip.active').forEach(c => c.classList.remove('active'));
+    answers.burnout = answers.session = answers.intensity = null;
+    notesEl.value = '';
+    checkReady();
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+})();
+</script>
